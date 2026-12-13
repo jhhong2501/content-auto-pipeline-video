@@ -127,6 +127,7 @@ def test_caption_width_uses_the_font() -> None:
         ({"look": "neon"}, "look"),
         ({"cuts": [{"source": "a.mp4", "start": 0, "end": 4, "speed": 4}]}, "speed"),
         ({"cuts": [{"source": "a.mp4", "start": 0, "end": 1, "speed": 3}]}, "0.5초 이상"),
+        ({"cuts": [{"source": "a.mp4", "start": 0, "end": 1, "speed": 3}]}, "0.5초 이상"),
         ({"loudness_lufs": -5}, "loudness"),
         ({"cover_time": 6}, "cover_time"),
         ({"post_text": 3}, "post_text"),
