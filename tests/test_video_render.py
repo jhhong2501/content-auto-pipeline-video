@@ -143,7 +143,7 @@ def test_a_fast_or_slow_cut_changes_picture_and_sound_together() -> None:
     assert "[0:v]setpts=(PTS-STARTPTS)/2.0," in graph and "atempo=2.0,apad=whole_dur=2.000" in graph
     assert "[1:v]setpts=(PTS-STARTPTS)/0.5," in graph and "atempo=0.5,apad=whole_dur=4.000" in graph
     assert "[2:v]setpts=PTS-STARTPTS," in graph and graph.count("atempo") == 2
-    assert graph.count("saturation=1.22") == 3
+    assert graph.count("0.75/0.79 1/1',eq=saturation=1.1") == 3
 
 
 def test_a_cut_past_the_end_of_its_clip_is_refused() -> None:

@@ -75,7 +75,7 @@ BACKDROP_SHRINK = 4
 LOOKS = {
     Look.NATURAL: "",
     Look.BRIGHT: ",eq=brightness=0.03:contrast=1.05:saturation=1.08",
-    Look.VIVID: ",eq=contrast=1.08:saturation=1.22,unsharp=5:5:0.5",
+    Look.VIVID: ",curves=all='0/0.02 0.25/0.23 0.75/0.79 1/1',eq=saturation=1.1",
     Look.WARM: ",colorbalance=rs=0.04:gs=0.01:bs=-0.04:rm=0.03:bm=-0.03,eq=saturation=1.05",
 }
 ALIGNMENT = {Position.TOP: 8, Position.MIDDLE: 5, Position.BOTTOM: 2}
