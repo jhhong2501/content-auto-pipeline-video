@@ -6,6 +6,9 @@ clips by file name only, inside the bundle's pulled ``source/`` folder, so it ca
 reach anything else on the machine. Times are seconds on the source clip (cuts) or on
 the finished video (captions, cover).
 
+A cut may be played faster or slower (``speed``, 0.5 to 3); its length on the finished
+video is its span on the source divided by that speed.
+
 ``/3`` added the frame (an upright short or a wide video for a post's body) and, per
 cut, whether the picture fills the frame or is shown whole. ``short-video-plan/2`` and
 the trial ``/1`` are not read any more; see the naming registry section 10.
@@ -61,6 +64,7 @@ CAPTION_OUTLINE = 4
 MAX_CAPTION_LINES = 2
 DISSOLVE_SECONDS = (0.2, 1.0)
 GAIN_DB = (-30.0, 12.0)
+SPEED = (0.5, 3.0)
 LOUDNESS_LUFS = (-24.0, -9.0)
 SAFE_FILE = re.compile(r"^[^\\/:*?\"<>|\x00-\x1f]+$")
 HASHTAG = re.compile(r"#[^\s#]+")
@@ -116,6 +120,7 @@ class Look(StrEnum):
     NATURAL = "natural"
     BRIGHT = "bright"
     WARM = "warm"
+    VIVID = "vivid"
 
 
 @dataclass(frozen=True)
@@ -128,10 +133,12 @@ class Cut:
     source_gain_db: float = 0.0
     transition: Transition = Transition.CUT
     fit: Fit = Fit.COVER
+    speed: float = 1.0
 
     @property
     def length(self) -> float:
-        return self.end - self.start
+        """Seconds on the finished video."""
+        return (self.end - self.start) / self.speed
 
 
 @dataclass(frozen=True)
@@ -218,6 +225,7 @@ def _cut(raw: object, where: str, sources: Path | None) -> Cut:
         _number(row.get("source_gain_db", 0), f"{where}.source_gain_db", *GAIN_DB),
         _choice(Transition, row.get("transition", "cut"), f"{where}.transition"),
         _choice(Fit, row.get("fit", "cover"), f"{where}.fit"),
+        _number(row.get("speed", 1), f"{where}.speed", *SPEED),
     )
     if cut.length < MIN_CUT_SECONDS:
         raise ValueError(f"{where}: 컷은 {MIN_CUT_SECONDS}초 이상이어야 한다")

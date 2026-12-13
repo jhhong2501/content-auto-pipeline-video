@@ -7,7 +7,9 @@ that no caption is cut off) and ``render.json`` (``short-video-render/1``: hashe
 versions, planned and measured length, frame count, loudness).
 
 Sound: every cut keeps its own sound at ``source_gain_db`` with a 30 ms fade at each
-edge; a clip without sound gets silence. Music, when the plan has it, loops under
+edge; a clip without sound gets silence. A cut with a ``speed`` plays its picture and
+its sound that much faster or slower (``setpts``, ``atempo``: the pitch stays).
+Music, when the plan has it, loops under
 that and is pushed down while the clips are loud (``sidechaincompress``). The mix
 is brought to ``loudness_lufs`` by two-pass ``loudnorm``: the video and a lossless
 mix go to ``mix.mkv``, ``loudnorm`` measures it, and a second pass copies the video
@@ -73,6 +75,7 @@ BACKDROP_SHRINK = 4
 LOOKS = {
     Look.NATURAL: "",
     Look.BRIGHT: ",eq=brightness=0.03:contrast=1.05:saturation=1.08",
+    Look.VIVID: ",eq=contrast=1.08:saturation=1.22,unsharp=5:5:0.5",
     Look.WARM: ",colorbalance=rs=0.04:gs=0.01:bs=-0.04:rm=0.03:bm=-0.03,eq=saturation=1.05",
 }
 ALIGNMENT = {Position.TOP: 8, Position.MIDDLE: 5, Position.BOTTOM: 2}
@@ -152,11 +155,13 @@ def build_command(
                 f"cuts[{index}]: 끝 {cut.end}초가 {cut.source} 길이 {clip.duration:.3f}초를 넘는다"
             )
         length = cut.length
-        args += ["-ss", f"{cut.start:.3f}", "-t", f"{length:.3f}", "-threads", "2"]
+        args += ["-ss", f"{cut.start:.3f}", "-t", f"{cut.end - cut.start:.3f}", "-threads", "2"]
         args += ["-i", str(sources / cut.source)]
+        timing = "setpts=PTS-STARTPTS" if cut.speed == 1 else f"setpts=(PTS-STARTPTS)/{cut.speed}"
+        tempo = "" if cut.speed == 1 else f"atempo={cut.speed},"
         if cut.fit is Fit.CONTAIN:
             small = f"{wide // BACKDROP_SHRINK}:{high // BACKDROP_SHRINK}"
-            graph.append(f"[{index}:v]setpts=PTS-STARTPTS,split=2[whole{index}][back{index}]")
+            graph.append(f"[{index}:v]{timing},split=2[whole{index}][back{index}]")
             graph.append(
                 f"[back{index}]scale={small}:force_original_aspect_ratio=increase,"
                 f"crop={small},boxblur=6:2,eq=brightness=-0.12,scale={wide}:{high}[blur{index}]"
@@ -169,7 +174,7 @@ def build_command(
             framed = f"[framed{index}]"
         else:
             framed = (
-                f"[{index}:v]setpts=PTS-STARTPTS,"
+                f"[{index}:v]{timing},"
                 f"scale={wide}:{high}:force_original_aspect_ratio=increase,"
                 f"crop={wide}:{high}:(iw-ow)*{cut.crop_x}:(ih-oh)*{cut.crop_y},"
             )
@@ -180,7 +185,7 @@ def build_command(
         )
         if clip.has_audio:
             graph.append(
-                f"[{index}:a]{AUDIO_FORMAT},asetpts=PTS-STARTPTS,"
+                f"[{index}:a]{AUDIO_FORMAT},asetpts=PTS-STARTPTS,{tempo}"
                 f"apad=whole_dur={length:.3f},atrim=duration={length:.3f},"
                 f"volume={cut.source_gain_db}dB,afade=t=in:d={EDGE_FADE},"
                 f"afade=t=out:st={length - EDGE_FADE:.3f}:d={EDGE_FADE}[a{index}]"
