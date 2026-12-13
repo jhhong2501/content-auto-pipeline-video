@@ -129,6 +129,23 @@ def test_music_is_looped_ducked_and_faded(tmp_path: Path) -> None:
     )
 
 
+def test_a_fast_or_slow_cut_changes_picture_and_sound_together() -> None:
+    cuts = [
+        {"source": "a.mp4", "start": 0, "end": 4, "speed": 2},
+        {"source": "a.mp4", "start": 1, "end": 3, "speed": 0.5},
+        {"source": "b.mp4", "start": 0, "end": 2},
+    ]
+    plan = parse_plan(_plan(cuts=cuts, captions=[], look="vivid"))
+    assert plan.duration == 2 + 4 + 2
+    args = build_command("ffmpeg", plan, {"a.mp4": SOUND, "b.mp4": SILENT}, Path("/s"), None, "o")
+    graph = _graph(args)
+    assert args[args.index("-t") + 1] == "4.000"
+    assert "[0:v]setpts=(PTS-STARTPTS)/2.0," in graph and "atempo=2.0,apad=whole_dur=2.000" in graph
+    assert "[1:v]setpts=(PTS-STARTPTS)/0.5," in graph and "atempo=0.5,apad=whole_dur=4.000" in graph
+    assert "[2:v]setpts=PTS-STARTPTS," in graph and graph.count("atempo") == 2
+    assert graph.count("saturation=1.22") == 3
+
+
 def test_a_cut_past_the_end_of_its_clip_is_refused() -> None:
     plan = parse_plan(_plan(cuts=[{"source": "a.mp4", "start": 1, "end": 6}]))
     with pytest.raises(ValueError, match="길이"):
